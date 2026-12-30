@@ -1,0 +1,85 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env.js';
+import { isDatabaseConnected } from './config/database.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import liveRoutes from './routes/liveRoutes.js';
+import medicineRoutes from './routes/medicineRoutes.js';
+import interactionRoutes from './routes/interactionRoutes.js';
+import conversationRoutes from './routes/conversationRoutes.js';
+
+export function createApp() {
+  const app = express();
+
+  app.use(helmet());
+
+  const allowedOrigins = env.CLIENT_URL.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === 'test') {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`Origin ${origin} not allowed by CORS`));
+      },
+      credentials: true,
+    }),
+  );
+
+  app.use(express.json({ limit: '256kb' }));
+
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many requests. Please wait a few minutes and try again.',
+      },
+    },
+  });
+
+  app.use('/api', apiLimiter);
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      data: {
+        service: 'MediVoice AI Backend',
+        status: 'ok',
+        database: isDatabaseConnected() ? 'connected' : 'verified-fallback',
+        geminiConfigured: Boolean(env.GEMINI_API_KEY),
+        liveModel: 'gemini-live-1',
+        apiVersion: 'v1beta',
+      },
+    });
+  });
+
+  app.use('/api/live', liveRoutes);
+  app.use('/api/medicines', medicineRoutes);
+  app.use('/api/interactions', interactionRoutes);
+  app.use('/api/conversations', conversationRoutes);
+
+  app.use((_req, res) => {
+    res.status(404).json({
+      success: false,
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Requested API endpoint does not exist.',
+      },
+    });
+  });
+
+  app.use(errorHandler);
+
+  return app;
+}
