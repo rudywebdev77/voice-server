@@ -26,24 +26,34 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
 
-  app.use(helmet());
-
-  const allowedOrigins = env.CLIENT_URL.split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === 'test') {
-          callback(null, true);
-          return;
-        }
-        callback(new Error(`Origin ${origin} not allowed by CORS`));
-      },
-      credentials: true,
-    }),
+  const allowedOrigins = Array.from(
+    new Set([
+      ...env.CLIENT_URL.split(',')
+        .map((o) => o.trim().replace(/\/+$/, ''))
+        .filter(Boolean),
+      'https://voice-agent-opal-eta.vercel.app',
+      'http://localhost:5173',
+    ]),
   );
+
+  const corsOptions: cors.CorsOptions = {
+    origin(origin, callback) {
+      const normalized = origin?.replace(/\/+$/, '');
+      if (!normalized || allowedOrigins.includes(normalized) || env.NODE_ENV === 'test') {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
+  app.use(helmet());
 
   app.use(express.json({ limit: '256kb' }));
 
