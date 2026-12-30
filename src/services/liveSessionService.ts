@@ -34,17 +34,17 @@ export async function createLiveVoiceSession(
     );
   }
 
-  const ai = new GoogleGenAI({
-    apiKey: env.GEMINI_API_KEY,
-    apiVersion: API_VERSION,
-  });
-
   const languageHint =
     input.languageMode && input.languageMode !== 'auto'
       ? `\n\nCurrent user preferred language mode: ${input.languageMode}. Still adapt naturally if the user switches language.`
       : '';
 
   try {
+    const ai = new GoogleGenAI({
+      apiKey: env.GEMINI_API_KEY,
+      apiVersion: API_VERSION,
+    });
+
     const interaction = await ai.interactions.create({
       model: LIVE_MODEL,
       store: false,

@@ -46,10 +46,7 @@ export function errorHandler(
     success: false,
     error: {
       code: 'INTERNAL_SERVER_ERROR',
-      message:
-        env.NODE_ENV === 'production'
-          ? 'An unexpected error occurred. Please try again later.'
-          : message,
+      message: message || 'An unexpected error occurred. Please try again later.',
     },
   });
 }
