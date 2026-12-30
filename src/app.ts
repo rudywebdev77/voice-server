@@ -15,7 +15,7 @@ const rateLimit = (
     : (rateLimitPkg as unknown as { default: (...args: any[]) => express.RequestHandler }).default
 ) as (...args: any[]) => express.RequestHandler;
 import { env } from './config/env.js';
-import { isDatabaseConnected } from './config/database.js';
+import { connectDatabase, isDatabaseConnected } from './config/database.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import liveRoutes from './routes/liveRoutes.js';
 import medicineRoutes from './routes/medicineRoutes.js';
@@ -62,6 +62,22 @@ export function createApp() {
 
   app.use('/api', apiLimiter);
 
+  // Ensure MongoDB is connected on serverless cold starts (e.g., Vercel)
+  app.use(async (_req, _res, next) => {
+    if (!isDatabaseConnected() && env.MONGODB_URI) {
+      await connectDatabase();
+    }
+    next();
+  });
+
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      service: 'MediVoice AI Backend',
+      health: '/api/health',
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.status(200).json({
       success: true,
@@ -95,3 +111,6 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+export default app;
