@@ -1,7 +1,19 @@
 import express from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import helmetPkg from 'helmet';
+import rateLimitPkg from 'express-rate-limit';
+
+const helmet = (
+  typeof helmetPkg === 'function'
+    ? helmetPkg
+    : (helmetPkg as unknown as { default: (...args: any[]) => express.RequestHandler }).default
+) as (...args: any[]) => express.RequestHandler;
+
+const rateLimit = (
+  typeof rateLimitPkg === 'function'
+    ? rateLimitPkg
+    : (rateLimitPkg as unknown as { default: (...args: any[]) => express.RequestHandler }).default
+) as (...args: any[]) => express.RequestHandler;
 import { env } from './config/env.js';
 import { isDatabaseConnected } from './config/database.js';
 import { errorHandler } from './middleware/errorHandler.js';
