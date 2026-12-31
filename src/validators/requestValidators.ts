@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const createLiveSessionBodySchema = z.object({
   languageMode: z.enum(['auto', 'en', 'ur', 'roman-ur', 'mixed']).optional().default('auto'),
+  voiceGender: z.enum(['female', 'male']).optional().default('female'),
   consentToSaveTranscript: z.boolean().optional().default(true),
   title: z.string().trim().max(120).optional(),
 });

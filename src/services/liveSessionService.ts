@@ -7,6 +7,7 @@ import { createConversationRecord } from './conversationService.js';
 
 export interface CreateLiveSessionInput {
   languageMode?: 'auto' | 'en' | 'ur' | 'roman-ur' | 'mixed';
+  voiceGender?: 'female' | 'male';
   consentToSaveTranscript?: boolean;
   title?: string;
 }
@@ -45,13 +46,15 @@ export async function createLiveVoiceSession(
       apiVersion: API_VERSION,
     });
 
+    const selectedVoice = input.voiceGender === 'male' ? 'Charon' : 'Aoede';
+
     const interaction = await ai.interactions.create({
       model: LIVE_MODEL,
       store: false,
       system_instruction: `${MEDIVOICE_SYSTEM_INSTRUCTION}${languageHint}`,
       tools: PHARMACY_TOOL_DECLARATIONS,
       generation_config: {
-        speech_config: [{ voice: 'Aoede', language: 'en-US' }],
+        speech_config: [{ voice: selectedVoice, language: 'en-US' }],
       },
     });
 
